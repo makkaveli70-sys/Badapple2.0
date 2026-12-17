@@ -1,185 +1,120 @@
 <!doctype html>
 <html lang="pt-BR">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#080808">
-  <title>Bad Apple!! — Pixel 2×2</title>
-  <style>
-    * { box-sizing: border-box; }
-    html, body { margin: 0; min-height: 100%; background: #080808; color: #f5f5f5; }
-    body {
-      min-height: 100vh; display: flex; flex-direction: column;
-      align-items: center; justify-content: center; padding: 22px 14px 18px;
-      font-family: system-ui, -apple-system, Segoe UI, sans-serif;
-    }
-    main { width: min(100%, 900px); display: flex; flex-direction: column; align-items: center; gap: 15px; }
-    h1 { margin: 0; font-size: clamp(20px, 4vw, 30px); letter-spacing: .04em; }
-    .sub { margin: -8px 0 2px; color: #aaa; font-size: 13px; text-align: center; }
-    .screen {
-      width: 100%; aspect-ratio: 4 / 3; display: grid; place-items: center;
-      background: #000; border: 1px solid #333; overflow: hidden;
-      box-shadow: 0 10px 40px #000;
-    }
-    canvas { display: block; width: 100%; height: 100%; object-fit: contain; image-rendering: pixelated; }
-    .controls { width: 100%; display: flex; justify-content: center; padding-top: 3px; }
-    button {
-      min-width: 150px; border: 1px solid #eee; border-radius: 999px;
-      padding: 12px 28px; color: #080808; background: #f5f5f5;
-      font-size: 16px; font-weight: 700; cursor: pointer;
-    }
-    button:active { transform: scale(.98); }
-    .status { min-height: 18px; color: #999; font-size: 12px; text-align: center; }
-    .hint { color: #777; font-size: 11px; text-align: center; margin-top: -8px; }
-    video, audio { display: none; }
-    @media (max-width: 520px) {
-      body { justify-content: flex-start; padding-top: 9vh; }
-      main { gap: 13px; }
-      .screen { width: 100%; }
-      button { width: min(100%, 300px); }
-    }
-  </style>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#080808">
+<title>Bad Apple!! — Pixel 2×2</title>
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%;background:#080808;color:#f5f5f5}
+body{min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:22px 14px;font-family:system-ui,sans-serif}
+main{width:min(100%,900px);display:flex;flex-direction:column;align-items:center;gap:14px}
+h1{margin:0;font-size:clamp(20px,4vw,30px);letter-spacing:.04em}
+.sub{margin:-7px 0 2px;color:#aaa;font-size:13px;text-align:center}
+.screen{width:100%;aspect-ratio:4/3;display:grid;place-items:center;background:#000;border:1px solid #333;overflow:hidden}
+canvas{width:100%;height:100%;display:block;image-rendering:pixelated}
+.controls{width:100%;display:flex;justify-content:center;padding-top:3px}
+button{min-width:160px;border:1px solid #eee;border-radius:999px;padding:12px 28px;color:#080808;background:#f5f5f5;font-size:16px;font-weight:700}
+.status{min-height:20px;color:#aaa;font-size:12px;text-align:center}
+.hint{color:#777;font-size:11px;text-align:center;margin-top:-8px}
+#source{position:fixed;left:-10px;top:-10px;width:2px;height:2px;opacity:.01;pointer-events:none}
+@media(max-width:520px){body{justify-content:flex-start;padding-top:8vh}}
+</style>
 </head>
 <body>
-  <main>
-    <h1>BAD APPLE!!</h1>
-    <p class="sub">Preto e branco · quadrados de 2×2 pixels</p>
-    <div class="screen">
-      <canvas id="pixelCanvas" width="480" height="360" aria-label="Animação Bad Apple em pixels"></canvas>
-    </div>
-    <div class="controls">
-      <button id="toggle" type="button">▶ Reproduzir</button>
-    </div>
-    <div class="status" id="status">Carregando mídia…</div>
-    <div class="hint">Computador: pressione P para pausar ou continuar.</div>
-  </main>
+<main>
+<h1>BAD APPLE!!</h1>
+<p class="sub">Preto e branco · quadrados de 2×2 pixels</p>
+<div class="screen"><canvas id="pixelCanvas" width="480" height="360" aria-label="Animação Bad Apple em pixels"></canvas></div>
+<div class="controls"><button id="toggle" type="button">▶ Reproduzir</button></div>
+<div class="status" id="status">Preparando o vídeo…</div>
+<div class="hint">Computador: pressione P para pausar ou continuar.</div>
+</main>
 
-  <video id="source" muted playsinline preload="auto">
-    <source src="assets/bad-apple-video.mp4" type="video/mp4">
-  </video>
-  <audio id="music" preload="auto">
-    <source src="assets/bad-apple-audio.m4a" type="audio/mp4">
-  </audio>
+<video id="source" playsinline webkit-playsinline preload="auto" muted>
+<source src="./assets/bad-apple-video.mp4" type="video/mp4">
+</video>
+<audio id="music" preload="auto">
+<source src="./assets/bad-apple-audio.m4a" type="audio/mp4">
+</audio>
 
-  <script>
-    const video = document.getElementById('source');
-    const audio = document.getElementById('music');
-    const canvas = document.getElementById('pixelCanvas');
-    const ctx = canvas.getContext('2d', { alpha: false });
-    const small = document.createElement('canvas');
-    small.width = 240; small.height = 180;
-    const sctx = small.getContext('2d', { willReadFrequently: true });
-    const button = document.getElementById('toggle');
-    const status = document.getElementById('status');
-    let playing = false;
-    let frameRequest = null;
-    let ready = false;
+<script>
+(() => {
+const video=document.getElementById('source');
+const audio=document.getElementById('music');
+const canvas=document.getElementById('pixelCanvas');
+const ctx=canvas.getContext('2d',{alpha:false});
+const tiny=document.createElement('canvas');
+tiny.width=240;tiny.height=180;
+const tctx=tiny.getContext('2d',{willReadFrequently:true});
+const button=document.getElementById('toggle');
+const status=document.getElementById('status');
+let playing=false, raf=null, ready=false;
 
-    function paintFrame() {
-      if (!video.videoWidth || video.readyState < 2) return;
-      sctx.drawImage(video, 0, 0, 240, 180);
-      const frame = sctx.getImageData(0, 0, 240, 180);
-      const p = frame.data;
-      for (let i = 0; i < p.length; i += 4) {
-        const luminance = 0.299 * p[i] + 0.587 * p[i + 1] + 0.114 * p[i + 2];
-        const value = luminance >= 128 ? 255 : 0;
-        p[i] = p[i + 1] = p[i + 2] = value;
-        p[i + 3] = 255;
-      }
-      sctx.putImageData(frame, 0, 0);
-      ctx.imageSmoothingEnabled = false;
-      ctx.drawImage(small, 0, 0, 480, 360);
-    }
-
-    function renderLoop() {
-      paintFrame();
-      if (playing) {
-        if (video.requestVideoFrameCallback) {
-          frameRequest = video.requestVideoFrameCallback(renderLoop);
-        } else {
-          frameRequest = requestAnimationFrame(renderLoop);
-        }
-      }
-    }
-
-    function updateButton() {
-      button.textContent = playing ? 'Ⅱ Pausar' : '▶ Reproduzir';
-    }
-
-    async function playMedia() {
-      if (!ready) {
-        status.textContent = 'Aguarde o carregamento do vídeo…';
-        return;
-      }
-      try {
-        if (video.ended || audio.ended) {
-          video.currentTime = 0;
-          audio.currentTime = 0;
-        }
-        // A trilha de áudio separada é a referência de sincronização.
-        video.currentTime = audio.currentTime;
-        await audio.play();
-        await video.play();
-        playing = true;
-        updateButton();
-        status.textContent = 'Reproduzindo';
-        renderLoop();
-      } catch (error) {
-        playing = false;
-        updateButton();
-        status.textContent = 'Não foi possível iniciar. Toque em Reproduzir novamente.';
-      }
-    }
-
-    function pauseMedia() {
-      audio.pause();
-      video.pause();
-      playing = false;
-      if (frameRequest !== null) {
-        if (video.cancelVideoFrameCallback && video.cancelVideoFrameCallback) {
-          try { video.cancelVideoFrameCallback(frameRequest); } catch (_) {}
-        } else {
-          cancelAnimationFrame(frameRequest);
-        }
-      }
-      paintFrame();
-      updateButton();
-      status.textContent = 'Pausado';
-    }
-
-    button.addEventListener('click', () => playing ? pauseMedia() : playMedia());
-
-    document.addEventListener('keydown', (event) => {
-      if (event.key.toLowerCase() === 'p' && !event.repeat) {
-        event.preventDefault();
-        playing ? pauseMedia() : playMedia();
-      }
-    });
-
-    audio.addEventListener('timeupdate', () => {
-      if (!playing) return;
-      // Corrige pequenas diferenças de relógio entre os dois arquivos.
-      if (Math.abs(video.currentTime - audio.currentTime) > 0.18) {
-        video.currentTime = audio.currentTime;
-      }
-    });
-
-    audio.addEventListener('ended', () => {
-      video.pause();
-      playing = false;
-      updateButton();
-      status.textContent = 'Reprodução concluída';
-      paintFrame();
-    });
-
-    video.addEventListener('seeked', paintFrame);
-    video.addEventListener('loadeddata', () => {
-      ready = true;
-      paintFrame();
-      status.textContent = 'Pronto para reproduzir';
-    });
-    video.addEventListener('error', () => status.textContent = 'Erro ao carregar o vídeo. Confira a pasta assets.');
-    audio.addEventListener('error', () => status.textContent = 'Erro ao carregar o áudio. Confira a pasta assets.');
-  </script>
+function paint(){
+ if(!video.videoWidth || video.readyState<2) return;
+ tctx.drawImage(video,0,0,240,180);
+ const frame=tctx.getImageData(0,0,240,180), p=frame.data;
+ for(let i=0;i<p.length;i+=4){
+  const lum=.299*p[i]+.587*p[i+1]+.114*p[i+2];
+  const v=lum>=128?255:0;
+  p[i]=p[i+1]=p[i+2]=v;p[i+3]=255;
+ }
+ tctx.putImageData(frame,0,0);
+ ctx.imageSmoothingEnabled=false;
+ ctx.drawImage(tiny,0,0,480,360);
+}
+function loop(){
+ if(!playing)return;
+ paint();
+ raf=requestAnimationFrame(loop);
+}
+function setState(){
+ button.textContent=playing?'Ⅱ Pausar':'▶ Reproduzir';
+}
+async function start(){
+ if(!ready){status.textContent='O vídeo ainda está carregando. Confira se a pasta assets foi extraída junto com index.html.';return;}
+ try{
+  if(audio.ended || video.ended){audio.currentTime=0;video.currentTime=0;}
+  video.currentTime=audio.currentTime||0;
+  await audio.play();
+  await video.play();
+  playing=true;setState();status.textContent='Reproduzindo';cancelAnimationFrame(raf);loop();
+ }catch(e){
+  playing=false;setState();
+  status.textContent='O navegador bloqueou a reprodução. Abra index.html no Chrome após extrair o ZIP.';
+ }
+}
+function pause(){
+ audio.pause();video.pause();playing=false;cancelAnimationFrame(raf);paint();setState();status.textContent='Pausado';
+}
+button.addEventListener('click',()=>playing?pause():start());
+document.addEventListener('keydown',e=>{
+ if(e.key.toLowerCase()==='p'&&!e.repeat){e.preventDefault();playing?pause():start();}
+});
+video.addEventListener('loadedmetadata',()=>{
+ status.textContent='Vídeo encontrado. Preparando imagem…';
+});
+video.addEventListener('loadeddata',()=>{
+ ready=true;paint();status.textContent='Pronto para reproduzir';
+});
+video.addEventListener('error',()=>{
+ const code=video.error?video.error.code:0;
+ status.textContent='Não foi possível abrir o MP4 (erro '+code+'). Verifique se assets/bad-apple-video.mp4 existe.';
+});
+audio.addEventListener('error',()=>{
+ status.textContent='Não foi possível abrir o áudio. Verifique se assets/bad-apple-audio.m4a existe.';
+});
+audio.addEventListener('timeupdate',()=>{
+ if(playing&&Math.abs(video.currentTime-audio.currentTime)>.2)video.currentTime=audio.currentTime;
+});
+audio.addEventListener('ended',()=>{
+ video.pause();playing=false;setState();status.textContent='Reprodução concluída';paint();
+});
+video.addEventListener('seeked',paint);
+video.load();audio.load();
+})();
+</script>
 </body>
 </html>
